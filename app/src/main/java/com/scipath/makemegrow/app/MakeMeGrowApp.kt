@@ -24,10 +24,6 @@ class MakeMeGrowApp : Application() {
         AppDatabase.getDatabase(this)
     }
 
-    val settingsRepository by lazy {
-        SettingsRepository(this)
-    }
-
     val taskRepository by lazy {
         TaskRepository(database.taskDao(), settingsRepository, notificationScheduler)
     }
@@ -36,8 +32,8 @@ class MakeMeGrowApp : Application() {
         CategoryRepository(database.categoryDao())
     }
 
-    val settingsFactory by lazy {
-        SettingsViewModelFactory(taskRepository, settingsRepository)
+    val settingsRepository by lazy {
+        SettingsRepository(this)
     }
 
     val taskFactory by lazy {
@@ -46,6 +42,10 @@ class MakeMeGrowApp : Application() {
 
     val categoryFactory by lazy {
         CategoryViewModelFactory(categoryRepository)
+    }
+
+    val settingsFactory by lazy {
+        SettingsViewModelFactory(taskRepository, settingsRepository)
     }
 
     override fun onCreate() {

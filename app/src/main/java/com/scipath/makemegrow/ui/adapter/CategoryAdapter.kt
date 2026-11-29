@@ -9,18 +9,18 @@ import com.scipath.makemegrow.R
 import com.scipath.makemegrow.data.model.Category
 import com.scipath.makemegrow.databinding.LayoutCategoryBinding
 import com.scipath.makemegrow.ui.mapper.CategoryColorMapper.toResourceId
+import com.scipath.makemegrow.ui.viewmodel.SelectedCategoriesViewModel
 import com.scipath.makemegrow.ui.viewmodel.TaskViewModel
 
 class CategoryAdapter(
     private var categories: List<Category?>,
     private val taskViewModel: TaskViewModel,
+    private val selectedCategoriesViewModel: SelectedCategoriesViewModel,
     private val onEdit: (Category) -> Unit,
     private val onDelete: (Category) -> Unit,
     private val onCategoryClick: (category: Category?) -> Unit,
-    private val onCategoryLongClick: (category: Category?, isSelected: Boolean) -> Unit
+    private val onCategoryLongClick: (categoryId: Int?) -> Unit
 ) : RecyclerView.Adapter<CategoryAdapter.ViewHolder>() {
-
-    private var selectedCategoryPositions: MutableList<Int> = mutableListOf()
 
     class ViewHolder(val binding: LayoutCategoryBinding) :
         RecyclerView.ViewHolder(binding.root)
@@ -97,7 +97,7 @@ class CategoryAdapter(
 
         // Selection
         holder.itemView.setBackgroundColor(
-            if (selectedCategoryPositions.contains(position))
+            if (selectedCategoriesViewModel.isSelected(category?.id))
                 context.getColor(R.color.white)
             else
                 context.getColor(R.color.dark_gray)
@@ -105,18 +105,18 @@ class CategoryAdapter(
 
         // OnClick
         holder.itemView.setOnClickListener {
-            onCategoryClick(category)
+            if (selectedCategoriesViewModel.isEmpty()) {
+                onCategoryClick(category)
+            } else {
+                onCategoryLongClick(category?.id)
+                notifyItemChanged(position)
+            }
         }
 
         // OnLongClick
         holder.itemView.setOnLongClickListener {
-            if (selectedCategoryPositions.contains(position)) {
-                selectedCategoryPositions.remove(position)
-            } else {
-                selectedCategoryPositions.add(position)
-            }
+            onCategoryLongClick(category?.id)
             notifyItemChanged(position)
-            onCategoryLongClick(category, selectedCategoryPositions.contains(position))
             return@setOnLongClickListener true
         }
     }
@@ -128,15 +128,13 @@ class CategoryAdapter(
     @SuppressLint("NotifyDataSetChanged")
     fun updateCategories(newCategories: List<Category?>) {
         categories = newCategories
-        selectedCategoryPositions.clear()
+        selectedCategoriesViewModel.clear()
         notifyDataSetChanged()
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     fun deselectCategories() {
-        while (!selectedCategoryPositions.isEmpty()) {
-            val position = selectedCategoryPositions.first()
-            selectedCategoryPositions.remove(position)
-            notifyItemChanged(position)
-        }
+        selectedCategoriesViewModel.clear()
+        notifyDataSetChanged()
     }
 }

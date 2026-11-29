@@ -148,7 +148,12 @@ class TaskAdapter(
 
         // OnClick
         holder.itemView.setOnClickListener {
-            onTaskClick(task)
+            if (selectedTasksViewModel.isEmpty()) {
+                onTaskClick(task)
+            } else {
+                selectedTasksViewModel.toggle(task)
+                notifyItemChanged(position)
+            }
         }
 
         // OnLongClick

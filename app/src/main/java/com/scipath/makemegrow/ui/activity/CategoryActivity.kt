@@ -18,14 +18,18 @@ import com.scipath.makemegrow.ui.dialog.DeleteCategoriesDialog
 import com.scipath.makemegrow.ui.dialog.DeleteCategoryDialog
 import com.scipath.makemegrow.ui.dialog.EditCategoryDialog
 import com.scipath.makemegrow.ui.viewmodel.CategoryViewModel
+import com.scipath.makemegrow.ui.viewmodel.SelectedCategoriesViewModel
 import com.scipath.makemegrow.ui.viewmodel.SettingsViewModel
 import com.scipath.makemegrow.ui.viewmodel.TaskViewModel
 
 class CategoryActivity : AppCompatActivity() {
 
+    private lateinit var taskViewModel: TaskViewModel
     private lateinit var categoryViewModel: CategoryViewModel
-    private var pendingCategory: Category? = null
+    private lateinit var selectedCategoriesViewModel: SelectedCategoriesViewModel
+    private lateinit var settingsViewModel: SettingsViewModel
     private lateinit var binding: ActivityCategoryBinding
+    private var pendingCategory: Category? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,11 +37,12 @@ class CategoryActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         val app = application as MakeMeGrowApp
-        val taskViewModel = ViewModelProvider(this, app.taskFactory)[TaskViewModel::class.java].apply {
+        taskViewModel = ViewModelProvider(this, app.taskFactory)[TaskViewModel::class.java].apply {
             allTasks.observe(this@CategoryActivity) {}
             overdueTasks.observe(this@CategoryActivity) {}
         }
-        categoryViewModel = ViewModelProvider(this, app.categoryFactory)[CategoryViewModel::class.java].apply {
+        categoryViewModel = ViewModelProvider(this, app.categoryFactory)[CategoryViewModel::class.java]
+        selectedCategoriesViewModel = ViewModelProvider(this)[SelectedCategoriesViewModel::class.java].apply {
             selectedCategoryIds.observe(this@CategoryActivity) { categoryIds ->
                 if (categoryIds.isEmpty()) {
                     binding.buttonShare.visibility = View.GONE
@@ -52,7 +57,7 @@ class CategoryActivity : AppCompatActivity() {
                 }
             }
         }
-        val settingsViewModel = ViewModelProvider(this, app.settingsFactory)[SettingsViewModel::class.java].apply {
+        settingsViewModel = ViewModelProvider(this, app.settingsFactory)[SettingsViewModel::class.java].apply {
             timeFormat24.observe(this@CategoryActivity) {}
         }
 
@@ -61,6 +66,7 @@ class CategoryActivity : AppCompatActivity() {
         val adapter = CategoryAdapter(
             emptyList(),
             taskViewModel,
+            selectedCategoriesViewModel,
             onEdit = { category ->
                 pendingCategory = category
                 EditCategoryDialog
@@ -75,12 +81,8 @@ class CategoryActivity : AppCompatActivity() {
                 categoryViewModel.selectCategory(category?.id ?: DEFAULT)
                 finish()
             },
-            onCategoryLongClick = { category, isSelected ->
-                if (isSelected) {
-                    categoryViewModel.addSelectedCategory(category?.id)
-                } else {
-                    categoryViewModel.removeSelectedCategory(category?.id)
-                }
+            onCategoryLongClick = { categoryId ->
+                selectedCategoriesViewModel.toggle(categoryId)
             }
         )
         binding.viewCategories.adapter = adapter
@@ -101,7 +103,7 @@ class CategoryActivity : AppCompatActivity() {
         // Button Share Category
         binding.buttonShare.setOnClickListener {
             val text = taskViewModel.allTasks.value?.filter {
-                categoryViewModel.selectedCategoryIds.value?.contains(it.categoryId) == true
+                selectedCategoriesViewModel.selectedCategoryIds.value?.contains(it.categoryId) == true
             }?.toShareString(settingsViewModel.isTimeFormat24(), this)
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -123,8 +125,8 @@ class CategoryActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (categoryViewModel.selectedCategoryIds.value?.isEmpty() == false) {
-                    categoryViewModel.clearSelectedCategories()
+                if (!selectedCategoriesViewModel.isEmpty()) {
+                    selectedCategoriesViewModel.clear()
                     adapter.deselectCategories()
                 } else {
                     isEnabled = false
@@ -183,7 +185,10 @@ class CategoryActivity : AppCompatActivity() {
             { _, bundle ->
                 val isConfirmed = bundle.getBoolean(DeleteCategoriesDialog.RESULT_KEY)
                 if (isConfirmed) {
-                    categoryViewModel.deleteSelectedCategories()
+                    categoryViewModel.deleteCategories(
+                        selectedCategoriesViewModel.selectedCategoryIds.value ?:
+                        emptySet()
+                    )
                 }
             }
         )
