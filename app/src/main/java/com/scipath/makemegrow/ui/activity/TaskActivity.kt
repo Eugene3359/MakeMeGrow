@@ -30,11 +30,22 @@ import java.time.LocalTime
 
 class TaskActivity : AppCompatActivity() {
 
+    companion object {
+        private const val KEY_SELECTED_DATE = "selected_date"
+        private const val KEY_SELECTED_TIME = "selected_time"
+    }
+
     private lateinit var originalTask: Task
     private var selectedDate: LocalDate? = null
     private var selectedTime: LocalTime? = null
     private var selectedCategoryId: Int? = null
     private lateinit var binding: ActivityTaskBinding
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SELECTED_DATE, selectedDate?.toString())
+        outState.putString(KEY_SELECTED_TIME, selectedTime?.toString())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +73,29 @@ class TaskActivity : AppCompatActivity() {
             originalTask = Task()
         }
 
+
+        if (savedInstanceState?.containsKey(KEY_SELECTED_DATE) == true) {
+            // Restore Date
+            selectedDate = savedInstanceState.getString(KEY_SELECTED_DATE)?.let(LocalDate::parse)
+            onDateChanged()
+        } else if (!originalTask.isEmpty()) {
+            // Setup Loaded Date
+            selectedDate = DateAndTimeConverter.secondsToDate(originalTask.deadlineDate)
+            onDateChanged()
+        }
+
+        if (savedInstanceState?.containsKey(KEY_SELECTED_TIME) == true) {
+            // Restore Time
+            selectedTime = savedInstanceState.getString(KEY_SELECTED_TIME)?.let(LocalTime::parse)
+            onTimeChanged(settingsViewModel.isTimeFormat24())
+        } else if (!originalTask.isEmpty()) {
+            // Setup Loaded Time
+            selectedTime = DateAndTimeConverter.secondsToTime(originalTask.deadlineTime)
+            settingsViewModel.timeFormat24.observe(this) { timeFormat24 ->
+                onTimeChanged(timeFormat24)
+            }
+        }
+
         // Setup Loaded Data
         var bulletPointsOn = false
         if (!originalTask.isEmpty()) {
@@ -73,12 +107,6 @@ class TaskActivity : AppCompatActivity() {
                 binding.buttonBulletPoint.text = ""
             } else {
                 binding.buttonBulletPoint.setText(R.string.bullet_point_sign)
-            }
-            selectedDate = DateAndTimeConverter.secondsToDate(originalTask.deadlineDate)
-            onDateChanged()
-            selectedTime = DateAndTimeConverter.secondsToTime(originalTask.deadlineTime)
-            settingsViewModel.timeFormat24.observe(this) { timeFormat24 ->
-                onTimeChanged(timeFormat24)
             }
             selectedCategoryId = originalTask.categoryId
 
@@ -112,8 +140,9 @@ class TaskActivity : AppCompatActivity() {
                 }
             )
         } else {
-            categoryViewModel.selectedCategoryId.observe(this) {}
-            selectedCategoryId = categoryViewModel.selectedCategoryId.value
+            categoryViewModel.selectedCategoryId.observe(this) { id ->
+                selectedCategoryId = id
+            }
         }
 
         // Description
