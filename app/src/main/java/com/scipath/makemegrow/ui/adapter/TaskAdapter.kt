@@ -140,7 +140,7 @@ class TaskAdapter(
 
         // Selection
         holder.itemView.setBackgroundColor(
-            if (selectedTasksViewModel.isSelected(task))
+            if (selectedTasksViewModel.isSelected(task.id))
                 context.getColor(R.color.white)
             else
                 context.getColor(R.color.dark_gray)
@@ -151,14 +151,14 @@ class TaskAdapter(
             if (selectedTasksViewModel.isEmpty()) {
                 onTaskClick(task)
             } else {
-                selectedTasksViewModel.toggle(task)
+                selectedTasksViewModel.toggle(task.id)
                 notifyItemChanged(position)
             }
         }
 
         // OnLongClick
         holder.itemView.setOnLongClickListener {
-            selectedTasksViewModel.toggle(task)
+            selectedTasksViewModel.toggle(task.id)
             notifyItemChanged(position)
             return@setOnLongClickListener true
         }
@@ -171,7 +171,6 @@ class TaskAdapter(
     @SuppressLint("NotifyDataSetChanged")
     fun updateTasks(newTasks: List<Task>) {
         tasks = newTasks
-        selectedTasksViewModel.clear()
         notifyDataSetChanged()
     }
 
@@ -192,10 +191,10 @@ class TaskAdapter(
     }
 
     fun deselectTasks() {
-        selectedTasksViewModel.selectedTasks.value?.forEach { selectedTask ->
-            val position: Int = tasks.indexOf(selectedTask)
+        selectedTasksViewModel.selectedTaskIds.value?.forEach { id ->
+            val position: Int = tasks.indexOfFirst { it.id == id }
             if (position != -1) {
-                selectedTasksViewModel.deselect(selectedTask)
+                selectedTasksViewModel.deselect(id)
                 notifyItemChanged(position)
             }
         }

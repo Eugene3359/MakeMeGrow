@@ -149,7 +149,6 @@ class TaskSectionManager(
         taskSections.forEach { section ->
             updateSection(section)
         }
-        selectedTasksViewModel.clear()
     }
 
     private fun updateSection(taskSection: TaskSection) {

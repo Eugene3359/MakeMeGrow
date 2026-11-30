@@ -20,10 +20,12 @@ import com.scipath.makemegrow.ui.dialog.DeleteTasksDialog
 import com.scipath.makemegrow.ui.viewmodel.CategoryViewModel
 import com.scipath.makemegrow.ui.viewmodel.SelectedTasksViewModel
 import com.scipath.makemegrow.ui.viewmodel.SettingsViewModel
+import com.scipath.makemegrow.ui.viewmodel.TaskViewModel
 
 class MainTaskBarManager(
     private val activity: AppCompatActivity,
     private val binding: ActivityMainBinding,
+    private val taskViewModel: TaskViewModel,
     private val selectedTasksViewModel: SelectedTasksViewModel,
     private val categoryViewModel: CategoryViewModel,
     private val settingsViewModel: SettingsViewModel,
@@ -51,7 +53,8 @@ class MainTaskBarManager(
             setupCategorySpinner()
 
             buttonShare.setOnClickListener {
-                val text = selectedTasksViewModel.selectedTasks.value
+                val text = taskViewModel.allTasks.value
+                    ?.filter { selectedTasksViewModel.isSelected(it.id) }
                     ?.toShareString(settingsViewModel.isTimeFormat24(), activity)
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"

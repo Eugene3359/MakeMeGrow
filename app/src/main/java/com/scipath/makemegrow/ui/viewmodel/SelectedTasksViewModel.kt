@@ -2,37 +2,35 @@ package com.scipath.makemegrow.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
-import com.scipath.makemegrow.data.model.Task
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
+import com.scipath.makemegrow.ui.store.TaskSelectionStore
 
-class SelectedTasksViewModel : ViewModel() {
+class SelectedTasksViewModel(
+    private val store: TaskSelectionStore
+) : ViewModel() {
 
-    private val _selectedTasks = MutableStateFlow<List<Task>>(emptyList())
-    val selectedTasks = _selectedTasks.asLiveData()
+    val selectedTaskIds = store.selectedTaskIds.asLiveData()
 
-    fun select(task: Task) {
-        _selectedTasks.update { it + task }
+    fun select(taskId: Int) {
+        store.select(taskId)
     }
 
-    fun deselect(task: Task) {
-        _selectedTasks.update { it - task }
+    fun deselect(taskId: Int) {
+        store.deselect(taskId)
     }
 
-    fun toggle(task: Task) {
-        if (_selectedTasks.value.contains(task)) deselect(task)
-        else select(task)
+    fun toggle(taskId: Int) {
+        store.toggle(taskId)
     }
 
-    fun isSelected(task: Task): Boolean {
-        return task in _selectedTasks.value
+    fun isSelected(taskId: Int): Boolean {
+        return store.isSelected(taskId)
     }
 
     fun isEmpty(): Boolean {
-        return _selectedTasks.value.isEmpty()
+        return store.isEmpty()
     }
 
     fun clear() {
-        _selectedTasks.value = emptyList()
+        store.clear()
     }
 }

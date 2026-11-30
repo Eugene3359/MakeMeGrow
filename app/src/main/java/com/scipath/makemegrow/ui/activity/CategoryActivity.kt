@@ -87,11 +87,17 @@ class CategoryActivity : AppCompatActivity() {
         )
         binding.viewCategories.adapter = adapter
 
+        var isInitialEmission = true
         categoryViewModel.allCategories.observe(this) { categories ->
             adapter.updateCategories(buildList {
                 add(null) // Default Category
                 addAll(categories)
             })
+            if (isInitialEmission) {
+                isInitialEmission = false
+            } else {
+                adapter.deselectCategories()
+            }
         }
 
         // Button New Category
@@ -126,7 +132,6 @@ class CategoryActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!selectedCategoriesViewModel.isEmpty()) {
-                    selectedCategoriesViewModel.clear()
                     adapter.deselectCategories()
                 } else {
                     isEnabled = false

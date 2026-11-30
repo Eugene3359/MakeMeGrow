@@ -43,7 +43,10 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
         }
     }
 
-    fun deleteTasks(tasks: List<Task>) {
+    fun deleteTasks(taskIds: Set<Int?>) {
+        val tasks = allTasks.value
+            ?.filter { it.id in taskIds }
+            ?: emptyList()
         viewModelScope.launch {
             repository.deleteTasks(tasks)
         }

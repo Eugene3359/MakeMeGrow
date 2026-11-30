@@ -128,7 +128,6 @@ class CategoryAdapter(
     @SuppressLint("NotifyDataSetChanged")
     fun updateCategories(newCategories: List<Category?>) {
         categories = newCategories
-        selectedCategoriesViewModel.clear()
         notifyDataSetChanged()
     }
 

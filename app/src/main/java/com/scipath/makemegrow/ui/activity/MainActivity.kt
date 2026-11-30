@@ -59,10 +59,11 @@ class MainActivity : AppCompatActivity() {
 
         val app = application as MakeMeGrowApp
         taskViewModel = ViewModelProvider(this, app.taskFactory)[TaskViewModel::class.java].apply {
+            allTasks.observe(this@MainActivity) {}
             refreshTasks()
         }
-        selectedTasksViewModel = ViewModelProvider(this)[SelectedTasksViewModel::class.java].apply {
-            selectedTasks.observe(this@MainActivity) {
+        selectedTasksViewModel = ViewModelProvider(this, app.selectedTasksFactory)[SelectedTasksViewModel::class.java].apply {
+            selectedTaskIds.observe(this@MainActivity) {
                 taskBarManager.updateVisibilities(!selectedTasksViewModel.isEmpty())
             }
         }
@@ -105,6 +106,7 @@ class MainActivity : AppCompatActivity() {
         taskBarManager = MainTaskBarManager(
             activity = this,
             binding = binding,
+            taskViewModel = taskViewModel,
             selectedTasksViewModel = selectedTasksViewModel,
             categoryViewModel = categoryViewModel,
             settingsViewModel = settingsViewModel,
@@ -248,7 +250,7 @@ class MainActivity : AppCompatActivity() {
             { _, bundle ->
                 val isConfirmed = bundle.getBoolean(DeleteTasksDialog.RESULT_KEY)
                 if (isConfirmed) {
-                    selectedTasksViewModel.selectedTasks.value?.let {
+                    selectedTasksViewModel.selectedTaskIds.value?.let {
                         taskViewModel.deleteTasks(it)
                         deselectTasks()
                     }
