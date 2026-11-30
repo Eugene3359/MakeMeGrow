@@ -31,6 +31,7 @@ import java.time.LocalTime
 class TaskActivity : AppCompatActivity() {
 
     companion object {
+        private const val KEY_BULLET_POINTS_ON = "bullet_points_on"
         private const val KEY_SELECTED_DATE = "selected_date"
         private const val KEY_SELECTED_TIME = "selected_time"
     }
@@ -40,9 +41,11 @@ class TaskActivity : AppCompatActivity() {
     private var selectedTime: LocalTime? = null
     private var selectedCategoryId: Int? = null
     private lateinit var binding: ActivityTaskBinding
+    private var bulletPointsOn = false
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_BULLET_POINTS_ON, bulletPointsOn)
         outState.putString(KEY_SELECTED_DATE, selectedDate?.toString())
         outState.putString(KEY_SELECTED_TIME, selectedTime?.toString())
     }
@@ -73,41 +76,11 @@ class TaskActivity : AppCompatActivity() {
             originalTask = Task()
         }
 
-
-        if (savedInstanceState?.containsKey(KEY_SELECTED_DATE) == true) {
-            // Restore Date
-            selectedDate = savedInstanceState.getString(KEY_SELECTED_DATE)?.let(LocalDate::parse)
-            onDateChanged()
-        } else if (!originalTask.isEmpty()) {
-            // Setup Loaded Date
-            selectedDate = DateAndTimeConverter.secondsToDate(originalTask.deadlineDate)
-            onDateChanged()
-        }
-
-        if (savedInstanceState?.containsKey(KEY_SELECTED_TIME) == true) {
-            // Restore Time
-            selectedTime = savedInstanceState.getString(KEY_SELECTED_TIME)?.let(LocalTime::parse)
-            onTimeChanged(settingsViewModel.isTimeFormat24())
-        } else if (!originalTask.isEmpty()) {
-            // Setup Loaded Time
-            selectedTime = DateAndTimeConverter.secondsToTime(originalTask.deadlineTime)
-            settingsViewModel.timeFormat24.observe(this) { timeFormat24 ->
-                onTimeChanged(timeFormat24)
-            }
-        }
-
         // Setup Loaded Data
-        var bulletPointsOn = false
         if (!originalTask.isEmpty()) {
             binding.textTitle.text = originalTask.name
             binding.inputTask.setText(originalTask.name)
             binding.inputDescription.setText(originalTask.description)
-            if (originalTask.description.contains(getString(R.string.bullet_point))) {
-                bulletPointsOn = true
-                binding.buttonBulletPoint.text = ""
-            } else {
-                binding.buttonBulletPoint.setText(R.string.bullet_point_sign)
-            }
             selectedCategoryId = originalTask.categoryId
 
             // Button Share
@@ -176,16 +149,28 @@ class TaskActivity : AppCompatActivity() {
             override fun afterTextChanged(text: Editable?) {}
         })
 
+        // Button Bullet Points
         binding.buttonBulletPoint.setOnClickListener {
             if (bulletPointsOn) {
                 bulletPointsOn = false
-                binding.buttonBulletPoint.setText(R.string.bullet_point_sign)
                 removeBulletPoints()
             } else {
                 bulletPointsOn = true
-                binding.buttonBulletPoint.text = ""
                 addBulletPoints()
             }
+            updateBulletPointsButton()
+        }
+
+        if (savedInstanceState?.containsKey(KEY_BULLET_POINTS_ON) == true) {
+            // Restore Bullet Point Button State
+            bulletPointsOn = savedInstanceState.getBoolean(KEY_BULLET_POINTS_ON)
+            updateBulletPointsButton()
+        } else if (!originalTask.isEmpty()) {
+            // Setup Bullet Point Button State
+            bulletPointsOn = originalTask.description.contains(
+                getString(R.string.bullet_point).trim()
+            )
+            updateBulletPointsButton()
         }
 
         // Input Date
@@ -206,6 +191,16 @@ class TaskActivity : AppCompatActivity() {
                 datePicker.firstDayOfWeek = settingsViewModel.getFirstDayOfWeek().value + 1
                 show()
             }
+        }
+
+        if (savedInstanceState?.containsKey(KEY_SELECTED_DATE) == true) {
+            // Restore Date
+            selectedDate = savedInstanceState.getString(KEY_SELECTED_DATE)?.let(LocalDate::parse)
+            onDateChanged()
+        } else if (!originalTask.isEmpty()) {
+            // Setup Loaded Date
+            selectedDate = DateAndTimeConverter.secondsToDate(originalTask.deadlineDate)
+            onDateChanged()
         }
 
         // Button Clear Date
@@ -231,6 +226,18 @@ class TaskActivity : AppCompatActivity() {
                 hourOfDay, minute, settingsViewModel.isTimeFormat24()
             ).apply {
                 show()
+            }
+        }
+
+        if (savedInstanceState?.containsKey(KEY_SELECTED_TIME) == true) {
+            // Restore Time
+            selectedTime = savedInstanceState.getString(KEY_SELECTED_TIME)?.let(LocalTime::parse)
+            onTimeChanged(settingsViewModel.isTimeFormat24())
+        } else if (!originalTask.isEmpty()) {
+            // Setup Loaded Time
+            selectedTime = DateAndTimeConverter.secondsToTime(originalTask.deadlineTime)
+            settingsViewModel.timeFormat24.observe(this) { timeFormat24 ->
+                onTimeChanged(timeFormat24)
             }
         }
 
@@ -310,6 +317,14 @@ class TaskActivity : AppCompatActivity() {
         setupDialogListeners()
     }
 
+    private fun updateBulletPointsButton() {
+        if (bulletPointsOn) {
+            binding.buttonBulletPoint.text = ""
+        } else {
+            binding.buttonBulletPoint.setText(R.string.bullet_point_sign)
+        }
+    }
+
     private fun addBulletPoints() {
         val bulletPoint: String = getString(R.string.bullet_point)
         var description: String = binding.inputDescription.text.toString()
@@ -324,13 +339,18 @@ class TaskActivity : AppCompatActivity() {
 
     private fun removeBulletPoints() {
         val bulletPoint: String = getString(R.string.bullet_point)
+        val trimmedBulletPoint: String = bulletPoint.trim()
         var description: String = binding.inputDescription.text.toString()
-        var selection: Int = binding.inputDescription.selectionEnd
-        val n = description.take(selection).count { it == '•' }
-        selection -= n * bulletPoint.length
-        description = description.replace(bulletPoint, "")
+        val selection: Int = description
+            .take(binding.inputDescription.selectionEnd)
+            .replace(bulletPoint, "")
+            .replace(trimmedBulletPoint, "")
+            .length
+        description = description
+            .replace(bulletPoint, "")
+            .replace(trimmedBulletPoint, "")
         binding.inputDescription.setText(description)
-        binding.inputDescription.setSelection(selection)
+        binding.inputDescription.setSelection(selection.coerceIn(0, description.length))
     }
 
     private fun onDateChanged() {
