@@ -14,8 +14,8 @@ android {
         applicationId = "com.scipath.makemegrow"
         minSdk = 26
         targetSdk = 36
-        versionCode = 117
-        versionName = "0.8.32"
+        versionCode = 118
+        versionName = "0.8.33"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

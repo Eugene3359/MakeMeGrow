@@ -29,7 +29,6 @@ class CategoryActivity : AppCompatActivity() {
     private lateinit var selectedCategoriesViewModel: SelectedCategoriesViewModel
     private lateinit var settingsViewModel: SettingsViewModel
     private lateinit var binding: ActivityCategoryBinding
-    private var pendingCategory: Category? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,14 +67,14 @@ class CategoryActivity : AppCompatActivity() {
             taskViewModel,
             selectedCategoriesViewModel,
             onEdit = { category ->
-                pendingCategory = category
                 EditCategoryDialog
                     .newInstance(category)
                     .show(supportFragmentManager, "EditCategoryDialog")
             },
             onDelete = { category ->
-                pendingCategory = category
-                DeleteCategoryDialog().show(supportFragmentManager, "DeleteCategoryDialog")
+                DeleteCategoryDialog
+                    .newInstance(category)
+                    .show(supportFragmentManager, "DeleteCategoryDialog")
             },
             onCategoryClick = { category ->
                 categoryViewModel.selectCategory(category?.id ?: DEFAULT)
@@ -156,7 +155,7 @@ class CategoryActivity : AppCompatActivity() {
             }
         )
 
-        // Rename Category
+        // Edit Category
         supportFragmentManager.setFragmentResultListener(
             EditCategoryDialog.REQUEST_KEY,
             this,
@@ -175,11 +174,11 @@ class CategoryActivity : AppCompatActivity() {
             { _, bundle ->
                 val isConfirmed = bundle.getBoolean(DeleteCategoryDialog.RESULT_KEY)
                 if (isConfirmed) {
-                    pendingCategory?.let {
-                        categoryViewModel.deleteCategory(it)
-                    }
+                    val category = bundle.getSerializable(
+                        DeleteCategoryDialog.ARG_CATEGORY
+                    ) as Category
+                    categoryViewModel.deleteCategory(category)
                 }
-                pendingCategory = null
             }
         )
 
