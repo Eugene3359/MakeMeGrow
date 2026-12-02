@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.KeyEvent
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -147,6 +148,25 @@ class TaskActivity : AppCompatActivity() {
             }
 
             override fun afterTextChanged(text: Editable?) {}
+        })
+
+        binding.inputDescription.setOnKeyListener(View.OnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_DEL &&
+                event.action == KeyEvent.ACTION_DOWN
+            ) {
+                val editText = binding.inputDescription
+                val text = editText.text
+
+                if (editText.selectionStart == 0 &&
+                    editText.selectionEnd == 0 &&
+                    text.startsWith('\n')
+                ) {
+                    text.delete(0, 1)
+                    editText.setSelection(0)
+                    return@OnKeyListener true
+                }
+            }
+            return@OnKeyListener false
         })
 
         // Button Bullet Points
