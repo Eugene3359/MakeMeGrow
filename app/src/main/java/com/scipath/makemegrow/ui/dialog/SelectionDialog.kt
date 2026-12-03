@@ -24,6 +24,11 @@ abstract class SelectionDialog<T> : BaseDialog() {
         protected const val ARG_SELECTED_OPTION = "selected_option"
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(ARG_SELECTED_OPTION, selectedOptionIndex)
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -46,7 +51,8 @@ abstract class SelectionDialog<T> : BaseDialog() {
             selectedOptionIndex = radioGroup.indexOfChild(radioGroup.findViewById(checkedId))
         }
 
-        selectedOptionIndex = arguments?.getInt(ARG_SELECTED_OPTION) ?: defaultSelectedIndex
+        arguments?.let { selectedOptionIndex = it.getInt(ARG_SELECTED_OPTION) }
+        savedInstanceState?.let { selectedOptionIndex = it.getInt(ARG_SELECTED_OPTION) }
         (binding.radioGroup.getChildAt(selectedOptionIndex) as RadioButton)
             .isChecked = true
 

@@ -66,12 +66,11 @@ abstract class CategoryDialog : TextInputDialog() {
             )
         }
 
-        selectedColor = savedInstanceState
-            ?.getInt(KEY_SELECTED_COLOR)
-            ?.let { ordinal ->
-                Category.Color.entries[ordinal]
-            }
-            ?: selectedColor
+        savedInstanceState?.let {
+            selectedColor = Category.Color.entries[
+                it.getInt(KEY_SELECTED_COLOR)
+            ]
+        }
 
         binding.radioGroup.orientation = HORIZONTAL
         binding.radioGroup.visibility = View.VISIBLE
