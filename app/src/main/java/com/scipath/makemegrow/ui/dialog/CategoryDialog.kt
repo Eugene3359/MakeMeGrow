@@ -20,6 +20,12 @@ abstract class CategoryDialog : TextInputDialog() {
 
     companion object {
         const val ARG_CATEGORY = "category"
+        private const val KEY_SELECTED_COLOR = "selected_color"
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_SELECTED_COLOR, selectedColor.ordinal)
     }
 
     override fun onConfirm() {
@@ -59,6 +65,13 @@ abstract class CategoryDialog : TextInputDialog() {
                 color = Category.Color.entries.first()
             )
         }
+
+        selectedColor = savedInstanceState
+            ?.getInt(KEY_SELECTED_COLOR)
+            ?.let { ordinal ->
+                Category.Color.entries[ordinal]
+            }
+            ?: selectedColor
 
         binding.radioGroup.orientation = HORIZONTAL
         binding.radioGroup.visibility = View.VISIBLE
