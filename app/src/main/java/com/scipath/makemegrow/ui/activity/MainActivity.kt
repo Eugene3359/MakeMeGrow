@@ -43,7 +43,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var taskBarManager: MainTaskBarManager
     private lateinit var taskSectionManager: TaskSectionManager
-    private var pendingTask: Task? = null
     private var onTaskCompletionCancel: (() -> Unit)? = null
     private var hasResumedBefore = false
 
@@ -195,9 +194,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun onTaskCheck(task: Task, isChecked: Boolean, onCancel: () -> Unit) {
         if (settingsViewModel.isConfirmationOfCompletionEnabled() && isChecked) {
-            pendingTask = task
             onTaskCompletionCancel = onCancel
-            TaskCompletionDialog().show(supportFragmentManager, "TaskCompletionDialog")
+            TaskCompletionDialog
+                .newInstance(task)
+                .show(supportFragmentManager, "TaskCompletionDialog")
         } else {
             taskViewModel.completeTask(task, isChecked)
         }
@@ -232,13 +232,13 @@ class MainActivity : AppCompatActivity() {
             { _, bundle ->
                 val isConfirmed = bundle.getBoolean(TaskCompletionDialog.RESULT_KEY)
                 if (isConfirmed) {
-                    pendingTask?.let { task ->
-                        taskViewModel.completeTask(task, true)
-                    }
+                    val task = bundle.getSerializable(
+                        TaskCompletionDialog.ARG_TASK
+                    ) as Task
+                    taskViewModel.completeTask(task, true)
                 } else {
                     onTaskCompletionCancel?.invoke()
                 }
-                pendingTask = null
                 onTaskCompletionCancel = null
             }
         )
