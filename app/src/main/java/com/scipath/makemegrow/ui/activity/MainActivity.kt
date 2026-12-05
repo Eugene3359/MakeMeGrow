@@ -19,7 +19,7 @@ import com.scipath.makemegrow.ui.dialog.DeleteTasksDialog
 import com.scipath.makemegrow.ui.dialog.TaskCompletionDialog
 import com.scipath.makemegrow.ui.manager.MainTaskBarManager
 import com.scipath.makemegrow.ui.manager.TaskSectionManager
-import com.scipath.makemegrow.ui.viewmodel.SelectedTasksViewModel
+import com.scipath.makemegrow.ui.viewmodel.TaskStateViewModel
 import com.scipath.makemegrow.ui.viewmodel.CategoryViewModel
 import com.scipath.makemegrow.ui.viewmodel.SettingsViewModel
 import com.scipath.makemegrow.ui.viewmodel.TaskViewModel
@@ -37,7 +37,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var taskViewModel: TaskViewModel
-    private lateinit var selectedTasksViewModel: SelectedTasksViewModel
+    private lateinit var taskStateViewModel: TaskStateViewModel
     private lateinit var categoryViewModel: CategoryViewModel
     private lateinit var settingsViewModel: SettingsViewModel
     private lateinit var binding: ActivityMainBinding
@@ -61,10 +61,11 @@ class MainActivity : AppCompatActivity() {
             allTasks.observe(this@MainActivity) {}
             refreshTasks()
         }
-        selectedTasksViewModel = ViewModelProvider(this, app.selectedTasksFactory)[SelectedTasksViewModel::class.java].apply {
+        taskStateViewModel = ViewModelProvider(this, app.taskStateFactory)[TaskStateViewModel::class.java].apply {
             selectedTaskIds.observe(this@MainActivity) {
-                taskBarManager.updateVisibilities(!selectedTasksViewModel.isEmpty())
+                taskBarManager.updateVisibilities(!taskStateViewModel.isSelectedEmpty())
             }
+            unfoldedTaskIds.observe(this@MainActivity) {}
         }
         categoryViewModel = ViewModelProvider(this, app.categoryFactory)[CategoryViewModel::class.java].apply {
             selectedCategoryId.observe(this@MainActivity) {
@@ -106,7 +107,7 @@ class MainActivity : AppCompatActivity() {
             activity = this,
             binding = binding,
             taskViewModel = taskViewModel,
-            selectedTasksViewModel = selectedTasksViewModel,
+            taskStateViewModel = taskStateViewModel,
             categoryViewModel = categoryViewModel,
             settingsViewModel = settingsViewModel,
             onCompletionFilterChange = ::onCompletionFilterChange,
@@ -117,7 +118,7 @@ class MainActivity : AppCompatActivity() {
             activity = this,
             binding = binding,
             taskViewModel = taskViewModel,
-            selectedTasksViewModel = selectedTasksViewModel,
+            taskStateViewModel = taskStateViewModel,
             categoryViewModel = categoryViewModel,
             settingsViewModel = settingsViewModel,
             onTaskClick = ::onTaskClick,
@@ -133,7 +134,7 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!selectedTasksViewModel.isEmpty()) {
+                if (!taskStateViewModel.isSelectedEmpty()) {
                     deselectTasks()
                 } else {
                     isEnabled = false
@@ -212,6 +213,10 @@ class MainActivity : AppCompatActivity() {
         taskSectionManager.deselectTasks()
     }
 
+    private fun foldTasks() {
+        taskSectionManager.foldTasks()
+    }
+
     private fun setupDialogListeners() {
         // Add Category
         supportFragmentManager.setFragmentResultListener(
@@ -250,9 +255,10 @@ class MainActivity : AppCompatActivity() {
             { _, bundle ->
                 val isConfirmed = bundle.getBoolean(DeleteTasksDialog.RESULT_KEY)
                 if (isConfirmed) {
-                    selectedTasksViewModel.selectedTaskIds.value?.let {
+                    taskStateViewModel.selectedTaskIds.value?.let {
                         taskViewModel.deleteTasks(it)
                         deselectTasks()
+                        foldTasks()
                     }
                 }
             }

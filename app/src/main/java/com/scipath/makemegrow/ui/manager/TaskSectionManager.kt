@@ -15,7 +15,7 @@ import com.scipath.makemegrow.data.model.Task
 import com.scipath.makemegrow.databinding.ActivityMainBinding
 import com.scipath.makemegrow.ui.adapter.TaskAdapter
 import com.scipath.makemegrow.ui.viewmodel.CategoryViewModel
-import com.scipath.makemegrow.ui.viewmodel.SelectedTasksViewModel
+import com.scipath.makemegrow.ui.viewmodel.TaskStateViewModel
 import com.scipath.makemegrow.ui.viewmodel.SettingsViewModel
 import com.scipath.makemegrow.ui.viewmodel.TaskViewModel
 import kotlinx.coroutines.delay
@@ -26,7 +26,7 @@ class TaskSectionManager(
     private val activity: AppCompatActivity,
     private val binding: ActivityMainBinding,
     private val taskViewModel: TaskViewModel,
-    private val selectedTasksViewModel: SelectedTasksViewModel,
+    private val taskStateViewModel: TaskStateViewModel,
     private val categoryViewModel: CategoryViewModel,
     private val settingsViewModel: SettingsViewModel,
     private val onTaskClick: (Task) -> Unit,
@@ -50,7 +50,7 @@ class TaskSectionManager(
     ): TaskSection {
         val adapter = TaskAdapter(
             tasks = emptyList(),
-            selectedTasksViewModel = selectedTasksViewModel,
+            taskStateViewModel = taskStateViewModel,
             onTaskClick = onTaskClick,
             onTaskCheck = onTaskCheck
         )
@@ -170,6 +170,12 @@ class TaskSectionManager(
     fun deselectTasks() {
         taskSections.forEach { section ->
             section.adapter.deselectTasks()
+        }
+    }
+
+    fun foldTasks() {
+        taskSections.forEach { section ->
+            section.adapter.foldTasks()
         }
     }
 

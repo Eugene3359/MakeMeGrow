@@ -18,11 +18,11 @@ import java.time.LocalTime
 import androidx.core.view.isVisible
 import com.scipath.makemegrow.data.model.Category
 import com.scipath.makemegrow.ui.mapper.CategoryColorMapper.toResourceId
-import com.scipath.makemegrow.ui.viewmodel.SelectedTasksViewModel
+import com.scipath.makemegrow.ui.viewmodel.TaskStateViewModel
 
 class TaskAdapter(
     private var tasks: List<Task>,
-    private val selectedTasksViewModel: SelectedTasksViewModel,
+    private val taskStateViewModel: TaskStateViewModel,
     private val onTaskClick: (task: Task) -> Unit,
     private val onTaskCheck: (
         task: Task,
@@ -68,27 +68,28 @@ class TaskAdapter(
 
         // Name
         holder.binding.textName.text = task.name
-        if (task.isCompleted) {
-            holder.binding.textName.paintFlags =
+        holder.binding.textName.paintFlags =
+            if (task.isCompleted) {
                 holder.binding.textName.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-        }
+            } else {
+                holder.binding.textName.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+            }
 
         // Description
-        holder.binding.textDescription.visibility = View.GONE
-        holder.binding.buttonDescription.foreground = holder.iconUnfold
-        if (task.description.isEmpty()) {
-            holder.binding.buttonDescription.visibility = View.GONE
-        } else {
-            holder.binding.textDescription.text = task.description
-            holder.binding.buttonDescription.visibility = View.VISIBLE
-            holder.binding.buttonDescription.setOnClickListener {
-                if (holder.binding.textDescription.isVisible) {
-                    holder.binding.textDescription.visibility = View.GONE
-                    holder.binding.buttonDescription.foreground = holder.iconUnfold
-                } else {
-                    holder.binding.textDescription.visibility = View.VISIBLE
-                    holder.binding.buttonDescription.foreground = holder.iconFold
-                }
+        val hasDescription = task.description.isNotEmpty()
+        val isUnfolded = taskStateViewModel.isUnfolded(task.id)
+        holder.binding.textDescription.apply {
+            isVisible = hasDescription && isUnfolded
+            text = task.description
+        }
+        holder.binding.buttonDescription.apply {
+            isVisible = hasDescription
+            foreground =
+                if (isUnfolded) holder.iconFold
+                else holder.iconUnfold
+            setOnClickListener {
+                taskStateViewModel.toggleFolding(task.id)
+                notifyItemChanged(position)
             }
         }
 
@@ -140,7 +141,7 @@ class TaskAdapter(
 
         // Selection
         holder.itemView.setBackgroundColor(
-            if (selectedTasksViewModel.isSelected(task.id))
+            if (taskStateViewModel.isSelected(task.id))
                 context.getColor(R.color.white)
             else
                 context.getColor(R.color.dark_gray)
@@ -148,17 +149,17 @@ class TaskAdapter(
 
         // OnClick
         holder.itemView.setOnClickListener {
-            if (selectedTasksViewModel.isEmpty()) {
+            if (taskStateViewModel.isSelectedEmpty()) {
                 onTaskClick(task)
             } else {
-                selectedTasksViewModel.toggle(task.id)
+                taskStateViewModel.toggleSelection(task.id)
                 notifyItemChanged(position)
             }
         }
 
         // OnLongClick
         holder.itemView.setOnLongClickListener {
-            selectedTasksViewModel.toggle(task.id)
+            taskStateViewModel.toggleSelection(task.id)
             notifyItemChanged(position)
             return@setOnLongClickListener true
         }
@@ -191,10 +192,20 @@ class TaskAdapter(
     }
 
     fun deselectTasks() {
-        selectedTasksViewModel.selectedTaskIds.value?.forEach { id ->
+        taskStateViewModel.selectedTaskIds.value?.forEach { id ->
             val position: Int = tasks.indexOfFirst { it.id == id }
             if (position != -1) {
-                selectedTasksViewModel.deselect(id)
+                taskStateViewModel.deselect(id)
+                notifyItemChanged(position)
+            }
+        }
+    }
+
+    fun foldTasks() {
+        taskStateViewModel.unfoldedTaskIds.value?.forEach { id ->
+            val position: Int = tasks.indexOfFirst { it.id == id }
+            if (position != -1) {
+                taskStateViewModel.fold(id)
                 notifyItemChanged(position)
             }
         }

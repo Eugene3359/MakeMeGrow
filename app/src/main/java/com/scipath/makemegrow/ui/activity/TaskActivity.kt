@@ -23,7 +23,7 @@ import com.scipath.makemegrow.ui.dialog.DeleteTaskDialog
 import com.scipath.makemegrow.ui.dialog.QuitDialog
 import com.scipath.makemegrow.ui.toast.AppToast
 import com.scipath.makemegrow.ui.viewmodel.CategoryViewModel
-import com.scipath.makemegrow.ui.viewmodel.SelectedTasksViewModel
+import com.scipath.makemegrow.ui.viewmodel.TaskStateViewModel
 import com.scipath.makemegrow.ui.viewmodel.SettingsViewModel
 import com.scipath.makemegrow.ui.viewmodel.TaskViewModel
 import java.time.LocalDate
@@ -58,7 +58,7 @@ class TaskActivity : AppCompatActivity() {
 
         val app = application as MakeMeGrowApp
         val taskViewModel = ViewModelProvider(this, app.taskFactory)[TaskViewModel::class.java]
-        val selectedTasksViewModel = ViewModelProvider(this, app.selectedTasksFactory)[SelectedTasksViewModel::class.java]
+        val taskStateViewModel = ViewModelProvider(this, app.taskStateFactory)[TaskStateViewModel::class.java]
         val categoryViewModel = ViewModelProvider(this, app.categoryFactory)[CategoryViewModel::class.java]
         val settingsViewModel = ViewModelProvider(this, app.settingsFactory)[SettingsViewModel::class.java].apply {
             firstDayOfWeek.observe(this@TaskActivity) {}
@@ -319,7 +319,7 @@ class TaskActivity : AppCompatActivity() {
                     resultTask = resultTask.copy(id = originalTask.id)
                     taskViewModel.updateTask(resultTask)
                 }
-                selectedTasksViewModel.clear()
+                taskStateViewModel.clear()
                 finish()
             }
         }
