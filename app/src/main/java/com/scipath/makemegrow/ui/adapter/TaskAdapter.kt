@@ -170,9 +170,10 @@ class TaskAdapter(
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    fun updateTasks(newTasks: List<Task>) {
+    fun updateTasks(newTasks: List<Task>, onUpdate: (() -> Unit)? = null) {
         tasks = newTasks
         notifyDataSetChanged()
+        onUpdate?.invoke()
     }
 
     @SuppressLint("NotifyDataSetChanged")

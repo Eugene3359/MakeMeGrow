@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.doOnPreDraw
+import androidx.core.view.isVisible
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
@@ -41,6 +42,7 @@ class TaskSectionManager(
     )
 
     private val taskSections: MutableList<TaskSection> = mutableListOf()
+    private var pendingFocusTaskId: Int? = null
     var displayCompletedTasks: Boolean = false
 
     private fun createTaskSection(
@@ -160,11 +162,15 @@ class TaskSectionManager(
         val shouldShow = filteredTasks.isNotEmpty() &&
                 filteredTasks.first().isCompleted == displayCompletedTasks
 
-        taskSection.parentLayout.visibility =
-            if (shouldShow) View.VISIBLE
-            else View.GONE
+        taskSection.parentLayout.isVisible = shouldShow
 
-        taskSection.adapter.updateTasks(filteredTasks)
+        if (pendingFocusTaskId != null && taskSection === taskSections.firstOrNull()) {
+            taskSection.adapter.updateTasks(filteredTasks) {
+                pendingFocusTaskId?.let(::focusTask)
+            }
+        } else {
+            taskSection.adapter.updateTasks(filteredTasks)
+        }
     }
 
     fun deselectTasks() {
@@ -180,23 +186,32 @@ class TaskSectionManager(
     }
 
     fun focusTask(taskId: Int) {
-        (0..1).forEach { index ->
-            val taskSection = taskSections[index]
-            taskSection.liveData.observe(activity, object: Observer<List<Task>> {
-                override fun onChanged(value: List<Task>) {
-                    taskSection.liveData.removeObserver(this)
-                    val position = value.indexOfFirst { it.id == taskId }
-                    if (position == -1) return
+        pendingFocusTaskId = taskId
 
-                    taskSection.recyclerView.scrollToPosition(position)
-                    taskSection.recyclerView.doOnPreDraw {
-                        val viewHolder = taskSection.recyclerView
-                            .findViewHolderForAdapterPosition(position)
-                        viewHolder?.let { blinkItem(it.itemView) }
+        val taskSection = taskSections[0]
+        taskSection.liveData.observe(activity, object: Observer<List<Task>> {
+            override fun onChanged(value: List<Task>) {
+                taskSection.liveData.removeObserver(this)
+
+                val filteredTasks = taskViewModel.filterTasksByCategory(
+                    taskSection.liveData,
+                    categoryViewModel.selectedCategoryId.value
+                )
+
+                val position = filteredTasks.indexOfFirst { it.id == taskId }
+                if (position == -1) return
+
+                taskSection.recyclerView.scrollToPosition(position)
+                taskSection.recyclerView.doOnPreDraw {
+                    val viewHolder = taskSection.recyclerView
+                        .findViewHolderForAdapterPosition(position)
+                    viewHolder?.let {
+                        blinkItem(it.itemView)
+                        pendingFocusTaskId = null
                     }
                 }
-            })
-        }
+            }
+        })
     }
 
     private fun blinkItem(itemView: View) {
